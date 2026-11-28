@@ -1,0 +1,524 @@
+# Ignitis EnergySmart: ONE tab (view) for a Home Assistant dashboard, layout "sections".
+# Needs two frontend cards from HACS: "Mushroom" and "card-mod".
+#
+# Do NOT paste this file as it is. First replace __OBJECT_ID__ with the id of your metering
+# object (README: "Dashboard tab"), or build the file with make_view.py, which also copes with
+# several objects:   python make_view.py 123456 789012 -o my_view.yaml
+#
+# Then paste the result into the YAML editor of a NEW, EMPTY tab:
+# Edit view -> three dots -> Edit in YAML -> select all (Ctrl+A) -> paste -> Save.
+# Pasting replaces everything that was in that tab.
+title: Electricity
+path: electricity
+icon: mdi:flash
+type: sections
+max_columns: 2
+sections:
+  - type: grid
+    column_span: 2
+    cards:
+      - type: custom:mushroom-title-card
+        title: Electricity
+        subtitle: |-
+          {%- set ns = namespace(t=none, y=none, h=none, u=none) -%}
+          {%- for e in integration_entities('ignitis_energysmart') if has_value(e) -%}
+          {%- if 'consumption_today' in e -%}{%- set ns.t = (ns.t or 0) + states(e) | float(0) -%}
+          {%- elif 'consumption_yesterday' in e -%}{%- set ns.y = (ns.y or 0) + states(e) | float(0) -%}
+          {%- elif 'consumption_last_hour' in e -%}{%- set ns.h = (ns.h or 0) + states(e) | float(0) -%}
+          {%- elif 'data_available_until' in e and (ns.u is none or as_datetime(states(e)) > ns.u) -%}{%- set ns.u = as_datetime(states(e)) -%}
+          {%- endif -%}
+          {%- endfor -%}
+          {%- set t = ns.t -%}{%- set y = ns.y -%}{%- set h = ns.h -%}{%- set u = as_local(ns.u) if ns.u is not none else none -%}
+          {%- if u is none -%}Waiting for data from Ignitis{%- else -%}Data until {{ 'today' if u.date() == now().date() else u.strftime('%d.%m') }} {{ u.strftime('%H:%M') }} · {{ ((now() - u).total_seconds() // 3600) | int }} h ago{%- endif -%}
+  # >>> OBJECT SECTION: repeated for every metering object (make_view.py) >>>
+  - type: grid
+    cards:
+      - type: custom:mushroom-title-card
+        title: |-
+          {%- set ns = namespace(n='', t='', y='', h='', u='', m='', yd='', yn='', md='', mn='') -%}
+          {%- for e in integration_entities('ignitis_energysmart') if ('ignitis_energysmart', '__OBJECT_ID__') in device_attr(e, 'identifiers') -%}
+          {%- set ns.n = device_attr(e, 'name_by_user') or device_attr(e, 'name') -%}
+          {%- if 'consumption_today' in e -%}{%- set ns.t = e -%}{%- elif 'consumption_yesterday' in e -%}{%- set ns.y = e -%}
+          {%- elif 'consumption_last_hour' in e -%}{%- set ns.h = e -%}{%- elif 'data_available_until' in e -%}{%- set ns.u = e -%}
+          {%- elif 'consumption_this_month' in e -%}{%- set ns.m = e -%}
+          {%- elif 'day_tariff_yesterday' in e -%}{%- set ns.yd = e -%}{%- elif 'night_tariff_yesterday' in e -%}{%- set ns.yn = e -%}
+          {%- elif 'day_tariff_this_month' in e -%}{%- set ns.md = e -%}{%- elif 'night_tariff_this_month' in e -%}{%- set ns.mn = e -%}{%- endif -%}
+          {%- endfor -%}
+          {%- set t = states(ns.t) | float(none) if ns.t else none -%}{%- set y = states(ns.y) | float(none) if ns.y else none -%}
+          {%- set h = states(ns.h) | float(none) if ns.h else none -%}{%- set m = states(ns.m) | float(none) if ns.m else none -%}
+          {%- set mt = state_attr(ns.m, 'through') if ns.m else none -%}
+          {%- set yd = states(ns.yd) | float(none) if ns.yd else none -%}{%- set yn = states(ns.yn) | float(none) if ns.yn else none -%}
+          {%- set md = states(ns.md) | float(none) if ns.md else none -%}{%- set mn = states(ns.mn) | float(none) if ns.mn else none -%}
+          {%- set u = as_local(as_datetime(states(ns.u))) if ns.u and has_value(ns.u) else none -%}
+          {{ ns.n or 'Unknown object' }}
+        subtitle: |-
+          {%- set ns = namespace(n='', t='', y='', h='', u='', m='', yd='', yn='', md='', mn='') -%}
+          {%- for e in integration_entities('ignitis_energysmart') if ('ignitis_energysmart', '__OBJECT_ID__') in device_attr(e, 'identifiers') -%}
+          {%- set ns.n = device_attr(e, 'name_by_user') or device_attr(e, 'name') -%}
+          {%- if 'consumption_today' in e -%}{%- set ns.t = e -%}{%- elif 'consumption_yesterday' in e -%}{%- set ns.y = e -%}
+          {%- elif 'consumption_last_hour' in e -%}{%- set ns.h = e -%}{%- elif 'data_available_until' in e -%}{%- set ns.u = e -%}
+          {%- elif 'consumption_this_month' in e -%}{%- set ns.m = e -%}
+          {%- elif 'day_tariff_yesterday' in e -%}{%- set ns.yd = e -%}{%- elif 'night_tariff_yesterday' in e -%}{%- set ns.yn = e -%}
+          {%- elif 'day_tariff_this_month' in e -%}{%- set ns.md = e -%}{%- elif 'night_tariff_this_month' in e -%}{%- set ns.mn = e -%}{%- endif -%}
+          {%- endfor -%}
+          {%- set t = states(ns.t) | float(none) if ns.t else none -%}{%- set y = states(ns.y) | float(none) if ns.y else none -%}
+          {%- set h = states(ns.h) | float(none) if ns.h else none -%}{%- set m = states(ns.m) | float(none) if ns.m else none -%}
+          {%- set mt = state_attr(ns.m, 'through') if ns.m else none -%}
+          {%- set yd = states(ns.yd) | float(none) if ns.yd else none -%}{%- set yn = states(ns.yn) | float(none) if ns.yn else none -%}
+          {%- set md = states(ns.md) | float(none) if ns.md else none -%}{%- set mn = states(ns.mn) | float(none) if ns.mn else none -%}
+          {%- set u = as_local(as_datetime(states(ns.u))) if ns.u and has_value(ns.u) else none -%}
+          {%- if u is none -%}Waiting for data from Ignitis{%- else -%}Data until {{ 'today' if u.date() == now().date() else u.strftime('%d.%m') }} {{ u.strftime('%H:%M') }} · {{ ((now() - u).total_seconds() // 3600) | int }} h ago{%- endif -%}
+      - type: custom:mushroom-template-card
+        layout: vertical
+        fill_container: true
+        icon: mdi:lightning-bolt
+        primary: |-
+          {%- set ns = namespace(n='', t='', y='', h='', u='', m='', yd='', yn='', md='', mn='') -%}
+          {%- for e in integration_entities('ignitis_energysmart') if ('ignitis_energysmart', '__OBJECT_ID__') in device_attr(e, 'identifiers') -%}
+          {%- set ns.n = device_attr(e, 'name_by_user') or device_attr(e, 'name') -%}
+          {%- if 'consumption_today' in e -%}{%- set ns.t = e -%}{%- elif 'consumption_yesterday' in e -%}{%- set ns.y = e -%}
+          {%- elif 'consumption_last_hour' in e -%}{%- set ns.h = e -%}{%- elif 'data_available_until' in e -%}{%- set ns.u = e -%}
+          {%- elif 'consumption_this_month' in e -%}{%- set ns.m = e -%}
+          {%- elif 'day_tariff_yesterday' in e -%}{%- set ns.yd = e -%}{%- elif 'night_tariff_yesterday' in e -%}{%- set ns.yn = e -%}
+          {%- elif 'day_tariff_this_month' in e -%}{%- set ns.md = e -%}{%- elif 'night_tariff_this_month' in e -%}{%- set ns.mn = e -%}{%- endif -%}
+          {%- endfor -%}
+          {%- set t = states(ns.t) | float(none) if ns.t else none -%}{%- set y = states(ns.y) | float(none) if ns.y else none -%}
+          {%- set h = states(ns.h) | float(none) if ns.h else none -%}{%- set m = states(ns.m) | float(none) if ns.m else none -%}
+          {%- set mt = state_attr(ns.m, 'through') if ns.m else none -%}
+          {%- set yd = states(ns.yd) | float(none) if ns.yd else none -%}{%- set yn = states(ns.yn) | float(none) if ns.yn else none -%}
+          {%- set md = states(ns.md) | float(none) if ns.md else none -%}{%- set mn = states(ns.mn) | float(none) if ns.mn else none -%}
+          {%- set u = as_local(as_datetime(states(ns.u))) if ns.u and has_value(ns.u) else none -%}
+          {%- if t is none -%}—{%- else -%}{{ ('%.3f' if t < 1 else '%.2f') | format(t) }} kWh{%- endif -%}
+        secondary: |-
+          {%- set ns = namespace(n='', t='', y='', h='', u='', m='', yd='', yn='', md='', mn='') -%}
+          {%- for e in integration_entities('ignitis_energysmart') if ('ignitis_energysmart', '__OBJECT_ID__') in device_attr(e, 'identifiers') -%}
+          {%- set ns.n = device_attr(e, 'name_by_user') or device_attr(e, 'name') -%}
+          {%- if 'consumption_today' in e -%}{%- set ns.t = e -%}{%- elif 'consumption_yesterday' in e -%}{%- set ns.y = e -%}
+          {%- elif 'consumption_last_hour' in e -%}{%- set ns.h = e -%}{%- elif 'data_available_until' in e -%}{%- set ns.u = e -%}
+          {%- elif 'consumption_this_month' in e -%}{%- set ns.m = e -%}
+          {%- elif 'day_tariff_yesterday' in e -%}{%- set ns.yd = e -%}{%- elif 'night_tariff_yesterday' in e -%}{%- set ns.yn = e -%}
+          {%- elif 'day_tariff_this_month' in e -%}{%- set ns.md = e -%}{%- elif 'night_tariff_this_month' in e -%}{%- set ns.mn = e -%}{%- endif -%}
+          {%- endfor -%}
+          {%- set t = states(ns.t) | float(none) if ns.t else none -%}{%- set y = states(ns.y) | float(none) if ns.y else none -%}
+          {%- set h = states(ns.h) | float(none) if ns.h else none -%}{%- set m = states(ns.m) | float(none) if ns.m else none -%}
+          {%- set mt = state_attr(ns.m, 'through') if ns.m else none -%}
+          {%- set yd = states(ns.yd) | float(none) if ns.yd else none -%}{%- set yn = states(ns.yn) | float(none) if ns.yn else none -%}
+          {%- set md = states(ns.md) | float(none) if ns.md else none -%}{%- set mn = states(ns.mn) | float(none) if ns.mn else none -%}
+          {%- set u = as_local(as_datetime(states(ns.u))) if ns.u and has_value(ns.u) else none -%}
+          {%- if h is none -%}Today so far{%- else -%}Today · last hour {{ ('%.3f' if h < 1 else '%.2f') | format(h) }} kWh{%- endif -%}
+        icon_color: |-
+          {%- set ns = namespace(n='', t='', y='', h='', u='', m='', yd='', yn='', md='', mn='') -%}
+          {%- for e in integration_entities('ignitis_energysmart') if ('ignitis_energysmart', '__OBJECT_ID__') in device_attr(e, 'identifiers') -%}
+          {%- set ns.n = device_attr(e, 'name_by_user') or device_attr(e, 'name') -%}
+          {%- if 'consumption_today' in e -%}{%- set ns.t = e -%}{%- elif 'consumption_yesterday' in e -%}{%- set ns.y = e -%}
+          {%- elif 'consumption_last_hour' in e -%}{%- set ns.h = e -%}{%- elif 'data_available_until' in e -%}{%- set ns.u = e -%}
+          {%- elif 'consumption_this_month' in e -%}{%- set ns.m = e -%}
+          {%- elif 'day_tariff_yesterday' in e -%}{%- set ns.yd = e -%}{%- elif 'night_tariff_yesterday' in e -%}{%- set ns.yn = e -%}
+          {%- elif 'day_tariff_this_month' in e -%}{%- set ns.md = e -%}{%- elif 'night_tariff_this_month' in e -%}{%- set ns.mn = e -%}{%- endif -%}
+          {%- endfor -%}
+          {%- set t = states(ns.t) | float(none) if ns.t else none -%}{%- set y = states(ns.y) | float(none) if ns.y else none -%}
+          {%- set h = states(ns.h) | float(none) if ns.h else none -%}{%- set m = states(ns.m) | float(none) if ns.m else none -%}
+          {%- set mt = state_attr(ns.m, 'through') if ns.m else none -%}
+          {%- set yd = states(ns.yd) | float(none) if ns.yd else none -%}{%- set yn = states(ns.yn) | float(none) if ns.yn else none -%}
+          {%- set md = states(ns.md) | float(none) if ns.md else none -%}{%- set mn = states(ns.mn) | float(none) if ns.mn else none -%}
+          {%- set u = as_local(as_datetime(states(ns.u))) if ns.u and has_value(ns.u) else none -%}
+          {%- set base = [(y / 24) if y is not none else 0.0, 0.2] | max -%}{%- set hv = h if h is not none else 0.0 -%}
+          {%- set lvl = 'red' if hv > base * 3 else 'orange' if hv > base * 1.5 else 'green' -%}
+          {%- set rgb = {'red': '244, 67, 54', 'orange': '255, 152, 0', 'green': '46, 204, 113'}[lvl] -%}
+          {%- set spd = {'red': 1.6, 'orange': 2.6, 'green': 4}[lvl] -%}
+          {{ lvl }}
+        tap_action:
+          action: none
+        grid_options:
+          columns: 12
+        card_mod:
+          style: |-
+            {%- set ns = namespace(n='', t='', y='', h='', u='', m='', yd='', yn='', md='', mn='') -%}
+            {%- for e in integration_entities('ignitis_energysmart') if ('ignitis_energysmart', '__OBJECT_ID__') in device_attr(e, 'identifiers') -%}
+            {%- set ns.n = device_attr(e, 'name_by_user') or device_attr(e, 'name') -%}
+            {%- if 'consumption_today' in e -%}{%- set ns.t = e -%}{%- elif 'consumption_yesterday' in e -%}{%- set ns.y = e -%}
+            {%- elif 'consumption_last_hour' in e -%}{%- set ns.h = e -%}{%- elif 'data_available_until' in e -%}{%- set ns.u = e -%}
+            {%- elif 'consumption_this_month' in e -%}{%- set ns.m = e -%}
+            {%- elif 'day_tariff_yesterday' in e -%}{%- set ns.yd = e -%}{%- elif 'night_tariff_yesterday' in e -%}{%- set ns.yn = e -%}
+            {%- elif 'day_tariff_this_month' in e -%}{%- set ns.md = e -%}{%- elif 'night_tariff_this_month' in e -%}{%- set ns.mn = e -%}{%- endif -%}
+            {%- endfor -%}
+            {%- set t = states(ns.t) | float(none) if ns.t else none -%}{%- set y = states(ns.y) | float(none) if ns.y else none -%}
+            {%- set h = states(ns.h) | float(none) if ns.h else none -%}{%- set m = states(ns.m) | float(none) if ns.m else none -%}
+            {%- set mt = state_attr(ns.m, 'through') if ns.m else none -%}
+            {%- set yd = states(ns.yd) | float(none) if ns.yd else none -%}{%- set yn = states(ns.yn) | float(none) if ns.yn else none -%}
+            {%- set md = states(ns.md) | float(none) if ns.md else none -%}{%- set mn = states(ns.mn) | float(none) if ns.mn else none -%}
+            {%- set u = as_local(as_datetime(states(ns.u))) if ns.u and has_value(ns.u) else none -%}
+            {%- set base = [(y / 24) if y is not none else 0.0, 0.2] | max -%}{%- set hv = h if h is not none else 0.0 -%}
+            {%- set lvl = 'red' if hv > base * 3 else 'orange' if hv > base * 1.5 else 'green' -%}
+            {%- set rgb = {'red': '244, 67, 54', 'orange': '255, 152, 0', 'green': '46, 204, 113'}[lvl] -%}
+            {%- set spd = {'red': 1.6, 'orange': 2.6, 'green': 4}[lvl] -%}
+
+            ha-card {
+              position: relative;
+              overflow: hidden;
+              border-radius: 22px;
+              border: 1px solid rgba({{ rgb }}, 0.45);
+              background: linear-gradient(140deg, rgba({{ rgb }}, 0.18), rgba({{ rgb }}, 0.05) 65%);
+              animation: ign-pulse {{ spd }}s ease-in-out infinite;
+              --mush-card-primary-font-size: 30px;
+              --mush-card-primary-font-weight: 700;
+              --mush-card-secondary-font-size: 13px;
+            }
+            ha-card::after {
+              content: "";
+              position: absolute;
+              top: 0;
+              left: -120%;
+              width: 55%;
+              height: 100%;
+              background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.18), transparent);
+              transform: skewX(-20deg);
+              animation: ign-shine 6s ease-in-out infinite;
+              pointer-events: none;
+            }
+            @keyframes ign-pulse {
+              0%, 100% {
+                box-shadow: 0 0 8px rgba({{ rgb }}, 0.25), inset 0 0 14px rgba({{ rgb }}, 0.08);
+              }
+              50% {
+                box-shadow: 0 0 24px rgba({{ rgb }}, 0.60), inset 0 0 22px rgba({{ rgb }}, 0.16);
+              }
+            }
+            @keyframes ign-shine {
+              0% { left: -120%; }
+              60%, 100% { left: 160%; }
+            }
+            @media (prefers-reduced-motion: reduce) {
+              ha-card, ha-card::after { animation: none !important; }
+            }
+      - type: custom:mushroom-template-card
+        layout: vertical
+        fill_container: true
+        icon: mdi:history
+        primary: |-
+          {%- set ns = namespace(n='', t='', y='', h='', u='', m='', yd='', yn='', md='', mn='') -%}
+          {%- for e in integration_entities('ignitis_energysmart') if ('ignitis_energysmart', '__OBJECT_ID__') in device_attr(e, 'identifiers') -%}
+          {%- set ns.n = device_attr(e, 'name_by_user') or device_attr(e, 'name') -%}
+          {%- if 'consumption_today' in e -%}{%- set ns.t = e -%}{%- elif 'consumption_yesterday' in e -%}{%- set ns.y = e -%}
+          {%- elif 'consumption_last_hour' in e -%}{%- set ns.h = e -%}{%- elif 'data_available_until' in e -%}{%- set ns.u = e -%}
+          {%- elif 'consumption_this_month' in e -%}{%- set ns.m = e -%}
+          {%- elif 'day_tariff_yesterday' in e -%}{%- set ns.yd = e -%}{%- elif 'night_tariff_yesterday' in e -%}{%- set ns.yn = e -%}
+          {%- elif 'day_tariff_this_month' in e -%}{%- set ns.md = e -%}{%- elif 'night_tariff_this_month' in e -%}{%- set ns.mn = e -%}{%- endif -%}
+          {%- endfor -%}
+          {%- set t = states(ns.t) | float(none) if ns.t else none -%}{%- set y = states(ns.y) | float(none) if ns.y else none -%}
+          {%- set h = states(ns.h) | float(none) if ns.h else none -%}{%- set m = states(ns.m) | float(none) if ns.m else none -%}
+          {%- set mt = state_attr(ns.m, 'through') if ns.m else none -%}
+          {%- set yd = states(ns.yd) | float(none) if ns.yd else none -%}{%- set yn = states(ns.yn) | float(none) if ns.yn else none -%}
+          {%- set md = states(ns.md) | float(none) if ns.md else none -%}{%- set mn = states(ns.mn) | float(none) if ns.mn else none -%}
+          {%- set u = as_local(as_datetime(states(ns.u))) if ns.u and has_value(ns.u) else none -%}
+          {%- if y is none -%}—{%- else -%}{{ ('%.3f' if y < 1 else '%.2f') | format(y) }} kWh{%- endif -%}
+        secondary: |-
+          {%- set ns = namespace(n='', t='', y='', h='', u='', m='', yd='', yn='', md='', mn='') -%}
+          {%- for e in integration_entities('ignitis_energysmart') if ('ignitis_energysmart', '__OBJECT_ID__') in device_attr(e, 'identifiers') -%}
+          {%- set ns.n = device_attr(e, 'name_by_user') or device_attr(e, 'name') -%}
+          {%- if 'consumption_today' in e -%}{%- set ns.t = e -%}{%- elif 'consumption_yesterday' in e -%}{%- set ns.y = e -%}
+          {%- elif 'consumption_last_hour' in e -%}{%- set ns.h = e -%}{%- elif 'data_available_until' in e -%}{%- set ns.u = e -%}
+          {%- elif 'consumption_this_month' in e -%}{%- set ns.m = e -%}
+          {%- elif 'day_tariff_yesterday' in e -%}{%- set ns.yd = e -%}{%- elif 'night_tariff_yesterday' in e -%}{%- set ns.yn = e -%}
+          {%- elif 'day_tariff_this_month' in e -%}{%- set ns.md = e -%}{%- elif 'night_tariff_this_month' in e -%}{%- set ns.mn = e -%}{%- endif -%}
+          {%- endfor -%}
+          {%- set t = states(ns.t) | float(none) if ns.t else none -%}{%- set y = states(ns.y) | float(none) if ns.y else none -%}
+          {%- set h = states(ns.h) | float(none) if ns.h else none -%}{%- set m = states(ns.m) | float(none) if ns.m else none -%}
+          {%- set mt = state_attr(ns.m, 'through') if ns.m else none -%}
+          {%- set yd = states(ns.yd) | float(none) if ns.yd else none -%}{%- set yn = states(ns.yn) | float(none) if ns.yn else none -%}
+          {%- set md = states(ns.md) | float(none) if ns.md else none -%}{%- set mn = states(ns.mn) | float(none) if ns.mn else none -%}
+          {%- set u = as_local(as_datetime(states(ns.u))) if ns.u and has_value(ns.u) else none -%}
+          {%- if yd is none or yn is none -%}Yesterday{%- else -%}Day {{ ('%.3f' if yd < 1 else '%.2f') | format(yd) }} · Night {{ ('%.3f' if yn < 1 else '%.2f') | format(yn) }}{%- endif -%}
+        icon_color: blue
+        tap_action:
+          action: none
+        grid_options:
+          columns: 6
+        card_mod:
+          style: |-
+            ha-card {
+              border-radius: 22px;
+              border: 1px solid rgba(0, 188, 212, 0.35);
+              background: linear-gradient(140deg, rgba(0, 188, 212, 0.14), rgba(0, 188, 212, 0.04) 65%);
+              box-shadow: 0 0 14px rgba(0, 188, 212, 0.20), inset 0 0 14px rgba(0, 188, 212, 0.06);
+              --mush-card-primary-font-size: 20px;
+              --mush-card-primary-font-weight: 700;
+              --mush-card-secondary-font-size: 13px;
+            }
+      - type: custom:mushroom-template-card
+        layout: vertical
+        fill_container: true
+        icon: mdi:calendar-month
+        primary: |-
+          {%- set ns = namespace(n='', t='', y='', h='', u='', m='', yd='', yn='', md='', mn='') -%}
+          {%- for e in integration_entities('ignitis_energysmart') if ('ignitis_energysmart', '__OBJECT_ID__') in device_attr(e, 'identifiers') -%}
+          {%- set ns.n = device_attr(e, 'name_by_user') or device_attr(e, 'name') -%}
+          {%- if 'consumption_today' in e -%}{%- set ns.t = e -%}{%- elif 'consumption_yesterday' in e -%}{%- set ns.y = e -%}
+          {%- elif 'consumption_last_hour' in e -%}{%- set ns.h = e -%}{%- elif 'data_available_until' in e -%}{%- set ns.u = e -%}
+          {%- elif 'consumption_this_month' in e -%}{%- set ns.m = e -%}
+          {%- elif 'day_tariff_yesterday' in e -%}{%- set ns.yd = e -%}{%- elif 'night_tariff_yesterday' in e -%}{%- set ns.yn = e -%}
+          {%- elif 'day_tariff_this_month' in e -%}{%- set ns.md = e -%}{%- elif 'night_tariff_this_month' in e -%}{%- set ns.mn = e -%}{%- endif -%}
+          {%- endfor -%}
+          {%- set t = states(ns.t) | float(none) if ns.t else none -%}{%- set y = states(ns.y) | float(none) if ns.y else none -%}
+          {%- set h = states(ns.h) | float(none) if ns.h else none -%}{%- set m = states(ns.m) | float(none) if ns.m else none -%}
+          {%- set mt = state_attr(ns.m, 'through') if ns.m else none -%}
+          {%- set yd = states(ns.yd) | float(none) if ns.yd else none -%}{%- set yn = states(ns.yn) | float(none) if ns.yn else none -%}
+          {%- set md = states(ns.md) | float(none) if ns.md else none -%}{%- set mn = states(ns.mn) | float(none) if ns.mn else none -%}
+          {%- set u = as_local(as_datetime(states(ns.u))) if ns.u and has_value(ns.u) else none -%}
+          {%- if m is none -%}—{%- else -%}{{ ('%.3f' if m < 1 else '%.2f') | format(m) }} kWh{%- endif -%}
+        secondary: |-
+          {%- set ns = namespace(n='', t='', y='', h='', u='', m='', yd='', yn='', md='', mn='') -%}
+          {%- for e in integration_entities('ignitis_energysmart') if ('ignitis_energysmart', '__OBJECT_ID__') in device_attr(e, 'identifiers') -%}
+          {%- set ns.n = device_attr(e, 'name_by_user') or device_attr(e, 'name') -%}
+          {%- if 'consumption_today' in e -%}{%- set ns.t = e -%}{%- elif 'consumption_yesterday' in e -%}{%- set ns.y = e -%}
+          {%- elif 'consumption_last_hour' in e -%}{%- set ns.h = e -%}{%- elif 'data_available_until' in e -%}{%- set ns.u = e -%}
+          {%- elif 'consumption_this_month' in e -%}{%- set ns.m = e -%}
+          {%- elif 'day_tariff_yesterday' in e -%}{%- set ns.yd = e -%}{%- elif 'night_tariff_yesterday' in e -%}{%- set ns.yn = e -%}
+          {%- elif 'day_tariff_this_month' in e -%}{%- set ns.md = e -%}{%- elif 'night_tariff_this_month' in e -%}{%- set ns.mn = e -%}{%- endif -%}
+          {%- endfor -%}
+          {%- set t = states(ns.t) | float(none) if ns.t else none -%}{%- set y = states(ns.y) | float(none) if ns.y else none -%}
+          {%- set h = states(ns.h) | float(none) if ns.h else none -%}{%- set m = states(ns.m) | float(none) if ns.m else none -%}
+          {%- set mt = state_attr(ns.m, 'through') if ns.m else none -%}
+          {%- set yd = states(ns.yd) | float(none) if ns.yd else none -%}{%- set yn = states(ns.yn) | float(none) if ns.yn else none -%}
+          {%- set md = states(ns.md) | float(none) if ns.md else none -%}{%- set mn = states(ns.mn) | float(none) if ns.mn else none -%}
+          {%- set u = as_local(as_datetime(states(ns.u))) if ns.u and has_value(ns.u) else none -%}
+          {%- if mt is none or mt | length < 10 -%}This month{%- else -%}This month · through {{ mt[8:10] }}.{{ mt[5:7] }}{%- endif -%}
+        icon_color: purple
+        tap_action:
+          action: none
+        grid_options:
+          columns: 6
+        card_mod:
+          style: |-
+            ha-card {
+              border-radius: 22px;
+              border: 1px solid rgba(0, 188, 212, 0.35);
+              background: linear-gradient(140deg, rgba(0, 188, 212, 0.14), rgba(0, 188, 212, 0.04) 65%);
+              box-shadow: 0 0 14px rgba(0, 188, 212, 0.20), inset 0 0 14px rgba(0, 188, 212, 0.06);
+              --mush-card-primary-font-size: 20px;
+              --mush-card-primary-font-weight: 700;
+              --mush-card-secondary-font-size: 13px;
+            }
+      - type: custom:mushroom-template-card
+        layout: vertical
+        fill_container: true
+        icon: mdi:white-balance-sunny
+        primary: |-
+          {%- set ns = namespace(n='', t='', y='', h='', u='', m='', yd='', yn='', md='', mn='') -%}
+          {%- for e in integration_entities('ignitis_energysmart') if ('ignitis_energysmart', '__OBJECT_ID__') in device_attr(e, 'identifiers') -%}
+          {%- set ns.n = device_attr(e, 'name_by_user') or device_attr(e, 'name') -%}
+          {%- if 'consumption_today' in e -%}{%- set ns.t = e -%}{%- elif 'consumption_yesterday' in e -%}{%- set ns.y = e -%}
+          {%- elif 'consumption_last_hour' in e -%}{%- set ns.h = e -%}{%- elif 'data_available_until' in e -%}{%- set ns.u = e -%}
+          {%- elif 'consumption_this_month' in e -%}{%- set ns.m = e -%}
+          {%- elif 'day_tariff_yesterday' in e -%}{%- set ns.yd = e -%}{%- elif 'night_tariff_yesterday' in e -%}{%- set ns.yn = e -%}
+          {%- elif 'day_tariff_this_month' in e -%}{%- set ns.md = e -%}{%- elif 'night_tariff_this_month' in e -%}{%- set ns.mn = e -%}{%- endif -%}
+          {%- endfor -%}
+          {%- set t = states(ns.t) | float(none) if ns.t else none -%}{%- set y = states(ns.y) | float(none) if ns.y else none -%}
+          {%- set h = states(ns.h) | float(none) if ns.h else none -%}{%- set m = states(ns.m) | float(none) if ns.m else none -%}
+          {%- set mt = state_attr(ns.m, 'through') if ns.m else none -%}
+          {%- set yd = states(ns.yd) | float(none) if ns.yd else none -%}{%- set yn = states(ns.yn) | float(none) if ns.yn else none -%}
+          {%- set md = states(ns.md) | float(none) if ns.md else none -%}{%- set mn = states(ns.mn) | float(none) if ns.mn else none -%}
+          {%- set u = as_local(as_datetime(states(ns.u))) if ns.u and has_value(ns.u) else none -%}
+          {%- if md is none -%}—{%- else -%}{{ ('%.3f' if md < 1 else '%.2f') | format(md) }} kWh{%- endif -%}
+        secondary: |-
+          {%- set ns = namespace(n='', t='', y='', h='', u='', m='', yd='', yn='', md='', mn='') -%}
+          {%- for e in integration_entities('ignitis_energysmart') if ('ignitis_energysmart', '__OBJECT_ID__') in device_attr(e, 'identifiers') -%}
+          {%- set ns.n = device_attr(e, 'name_by_user') or device_attr(e, 'name') -%}
+          {%- if 'consumption_today' in e -%}{%- set ns.t = e -%}{%- elif 'consumption_yesterday' in e -%}{%- set ns.y = e -%}
+          {%- elif 'consumption_last_hour' in e -%}{%- set ns.h = e -%}{%- elif 'data_available_until' in e -%}{%- set ns.u = e -%}
+          {%- elif 'consumption_this_month' in e -%}{%- set ns.m = e -%}
+          {%- elif 'day_tariff_yesterday' in e -%}{%- set ns.yd = e -%}{%- elif 'night_tariff_yesterday' in e -%}{%- set ns.yn = e -%}
+          {%- elif 'day_tariff_this_month' in e -%}{%- set ns.md = e -%}{%- elif 'night_tariff_this_month' in e -%}{%- set ns.mn = e -%}{%- endif -%}
+          {%- endfor -%}
+          {%- set t = states(ns.t) | float(none) if ns.t else none -%}{%- set y = states(ns.y) | float(none) if ns.y else none -%}
+          {%- set h = states(ns.h) | float(none) if ns.h else none -%}{%- set m = states(ns.m) | float(none) if ns.m else none -%}
+          {%- set mt = state_attr(ns.m, 'through') if ns.m else none -%}
+          {%- set yd = states(ns.yd) | float(none) if ns.yd else none -%}{%- set yn = states(ns.yn) | float(none) if ns.yn else none -%}
+          {%- set md = states(ns.md) | float(none) if ns.md else none -%}{%- set mn = states(ns.mn) | float(none) if ns.mn else none -%}
+          {%- set u = as_local(as_datetime(states(ns.u))) if ns.u and has_value(ns.u) else none -%}
+          {%- if md is none or mn is none or (md + mn) <= 0 -%}Day tariff{%- else -%}Day · {{ (100 * md / (md + mn)) | round(0) | int }} % of the month{%- endif -%}
+        icon_color: amber
+        tap_action:
+          action: none
+        grid_options:
+          columns: 6
+        card_mod:
+          style: |-
+            ha-card {
+              border-radius: 22px;
+              border: 1px solid rgba(255, 193, 7, 0.45);
+              background: linear-gradient(140deg, rgba(255, 193, 7, 0.18), rgba(255, 193, 7, 0.05) 65%);
+              box-shadow: 0 0 14px rgba(255, 193, 7, 0.28), inset 0 0 14px rgba(255, 193, 7, 0.08);
+              --mush-card-primary-font-size: 20px;
+              --mush-card-primary-font-weight: 700;
+              --mush-card-secondary-font-size: 13px;
+            }
+      - type: custom:mushroom-template-card
+        layout: vertical
+        fill_container: true
+        icon: mdi:weather-night
+        primary: |-
+          {%- set ns = namespace(n='', t='', y='', h='', u='', m='', yd='', yn='', md='', mn='') -%}
+          {%- for e in integration_entities('ignitis_energysmart') if ('ignitis_energysmart', '__OBJECT_ID__') in device_attr(e, 'identifiers') -%}
+          {%- set ns.n = device_attr(e, 'name_by_user') or device_attr(e, 'name') -%}
+          {%- if 'consumption_today' in e -%}{%- set ns.t = e -%}{%- elif 'consumption_yesterday' in e -%}{%- set ns.y = e -%}
+          {%- elif 'consumption_last_hour' in e -%}{%- set ns.h = e -%}{%- elif 'data_available_until' in e -%}{%- set ns.u = e -%}
+          {%- elif 'consumption_this_month' in e -%}{%- set ns.m = e -%}
+          {%- elif 'day_tariff_yesterday' in e -%}{%- set ns.yd = e -%}{%- elif 'night_tariff_yesterday' in e -%}{%- set ns.yn = e -%}
+          {%- elif 'day_tariff_this_month' in e -%}{%- set ns.md = e -%}{%- elif 'night_tariff_this_month' in e -%}{%- set ns.mn = e -%}{%- endif -%}
+          {%- endfor -%}
+          {%- set t = states(ns.t) | float(none) if ns.t else none -%}{%- set y = states(ns.y) | float(none) if ns.y else none -%}
+          {%- set h = states(ns.h) | float(none) if ns.h else none -%}{%- set m = states(ns.m) | float(none) if ns.m else none -%}
+          {%- set mt = state_attr(ns.m, 'through') if ns.m else none -%}
+          {%- set yd = states(ns.yd) | float(none) if ns.yd else none -%}{%- set yn = states(ns.yn) | float(none) if ns.yn else none -%}
+          {%- set md = states(ns.md) | float(none) if ns.md else none -%}{%- set mn = states(ns.mn) | float(none) if ns.mn else none -%}
+          {%- set u = as_local(as_datetime(states(ns.u))) if ns.u and has_value(ns.u) else none -%}
+          {%- if mn is none -%}—{%- else -%}{{ ('%.3f' if mn < 1 else '%.2f') | format(mn) }} kWh{%- endif -%}
+        secondary: |-
+          {%- set ns = namespace(n='', t='', y='', h='', u='', m='', yd='', yn='', md='', mn='') -%}
+          {%- for e in integration_entities('ignitis_energysmart') if ('ignitis_energysmart', '__OBJECT_ID__') in device_attr(e, 'identifiers') -%}
+          {%- set ns.n = device_attr(e, 'name_by_user') or device_attr(e, 'name') -%}
+          {%- if 'consumption_today' in e -%}{%- set ns.t = e -%}{%- elif 'consumption_yesterday' in e -%}{%- set ns.y = e -%}
+          {%- elif 'consumption_last_hour' in e -%}{%- set ns.h = e -%}{%- elif 'data_available_until' in e -%}{%- set ns.u = e -%}
+          {%- elif 'consumption_this_month' in e -%}{%- set ns.m = e -%}
+          {%- elif 'day_tariff_yesterday' in e -%}{%- set ns.yd = e -%}{%- elif 'night_tariff_yesterday' in e -%}{%- set ns.yn = e -%}
+          {%- elif 'day_tariff_this_month' in e -%}{%- set ns.md = e -%}{%- elif 'night_tariff_this_month' in e -%}{%- set ns.mn = e -%}{%- endif -%}
+          {%- endfor -%}
+          {%- set t = states(ns.t) | float(none) if ns.t else none -%}{%- set y = states(ns.y) | float(none) if ns.y else none -%}
+          {%- set h = states(ns.h) | float(none) if ns.h else none -%}{%- set m = states(ns.m) | float(none) if ns.m else none -%}
+          {%- set mt = state_attr(ns.m, 'through') if ns.m else none -%}
+          {%- set yd = states(ns.yd) | float(none) if ns.yd else none -%}{%- set yn = states(ns.yn) | float(none) if ns.yn else none -%}
+          {%- set md = states(ns.md) | float(none) if ns.md else none -%}{%- set mn = states(ns.mn) | float(none) if ns.mn else none -%}
+          {%- set u = as_local(as_datetime(states(ns.u))) if ns.u and has_value(ns.u) else none -%}
+          {%- if md is none or mn is none or (md + mn) <= 0 -%}Night tariff{%- else -%}Night · {{ (100 * mn / (md + mn)) | round(0) | int }} % of the month{%- endif -%}
+        icon_color: indigo
+        tap_action:
+          action: none
+        grid_options:
+          columns: 6
+        card_mod:
+          style: |-
+            ha-card {
+              border-radius: 22px;
+              border: 1px solid rgba(92, 107, 192, 0.45);
+              background: linear-gradient(140deg, rgba(92, 107, 192, 0.18), rgba(92, 107, 192, 0.05) 65%);
+              box-shadow: 0 0 14px rgba(92, 107, 192, 0.28), inset 0 0 14px rgba(92, 107, 192, 0.08);
+              --mush-card-primary-font-size: 20px;
+              --mush-card-primary-font-weight: 700;
+              --mush-card-secondary-font-size: 13px;
+            }
+      - type: custom:mushroom-template-card
+        layout: vertical
+        fill_container: true
+        icon: mdi:currency-eur
+        primary: |-
+          {%- set ns = namespace(m='', cy='', cm='') -%}
+          {%- for e in integration_entities('ignitis_energysmart') if ('ignitis_energysmart', '__OBJECT_ID__') in device_attr(e, 'identifiers') -%}
+          {%- if 'consumption_this_month' in e -%}{%- set ns.m = e -%}{%- elif 'cost_yesterday' in e -%}{%- set ns.cy = e -%}{%- elif 'cost_this_month' in e -%}{%- set ns.cm = e -%}{%- endif -%}
+          {%- endfor -%}
+          {%- set cy = states(ns.cy) | float(none) if ns.cy else none -%}{%- set cm = states(ns.cm) | float(none) if ns.cm else none -%}
+          {%- set mt = state_attr(ns.m, 'through') if ns.m else none -%}
+          {%- if cy is none -%}—{%- else -%}{{ '%.2f' | format(cy) }} €{%- endif -%}
+        secondary: |-
+          {%- set ns = namespace(m='', cy='', cm='') -%}
+          {%- for e in integration_entities('ignitis_energysmart') if ('ignitis_energysmart', '__OBJECT_ID__') in device_attr(e, 'identifiers') -%}
+          {%- if 'consumption_this_month' in e -%}{%- set ns.m = e -%}{%- elif 'cost_yesterday' in e -%}{%- set ns.cy = e -%}{%- elif 'cost_this_month' in e -%}{%- set ns.cm = e -%}{%- endif -%}
+          {%- endfor -%}
+          {%- set cy = states(ns.cy) | float(none) if ns.cy else none -%}{%- set cm = states(ns.cm) | float(none) if ns.cm else none -%}
+          {%- set mt = state_attr(ns.m, 'through') if ns.m else none -%}
+          {%- if cy is none and cm is none -%}Set both prices in Configure{%- else -%}Cost yesterday{%- endif -%}
+        icon_color: green
+        tap_action:
+          action: none
+        grid_options:
+          columns: 6
+        card_mod:
+          style: |-
+            ha-card {
+              border-radius: 22px;
+              border: 1px solid rgba(46, 204, 113, 0.40);
+              background: linear-gradient(140deg, rgba(46, 204, 113, 0.16), rgba(46, 204, 113, 0.04) 65%);
+              box-shadow: 0 0 14px rgba(46, 204, 113, 0.24), inset 0 0 14px rgba(46, 204, 113, 0.07);
+              --mush-card-primary-font-size: 20px;
+              --mush-card-primary-font-weight: 700;
+              --mush-card-secondary-font-size: 13px;
+            }
+      - type: custom:mushroom-template-card
+        layout: vertical
+        fill_container: true
+        icon: mdi:cash-multiple
+        primary: |-
+          {%- set ns = namespace(m='', cy='', cm='') -%}
+          {%- for e in integration_entities('ignitis_energysmart') if ('ignitis_energysmart', '__OBJECT_ID__') in device_attr(e, 'identifiers') -%}
+          {%- if 'consumption_this_month' in e -%}{%- set ns.m = e -%}{%- elif 'cost_yesterday' in e -%}{%- set ns.cy = e -%}{%- elif 'cost_this_month' in e -%}{%- set ns.cm = e -%}{%- endif -%}
+          {%- endfor -%}
+          {%- set cy = states(ns.cy) | float(none) if ns.cy else none -%}{%- set cm = states(ns.cm) | float(none) if ns.cm else none -%}
+          {%- set mt = state_attr(ns.m, 'through') if ns.m else none -%}
+          {%- if cm is none -%}—{%- else -%}{{ '%.2f' | format(cm) }} €{%- endif -%}
+        secondary: |-
+          {%- set ns = namespace(m='', cy='', cm='') -%}
+          {%- for e in integration_entities('ignitis_energysmart') if ('ignitis_energysmart', '__OBJECT_ID__') in device_attr(e, 'identifiers') -%}
+          {%- if 'consumption_this_month' in e -%}{%- set ns.m = e -%}{%- elif 'cost_yesterday' in e -%}{%- set ns.cy = e -%}{%- elif 'cost_this_month' in e -%}{%- set ns.cm = e -%}{%- endif -%}
+          {%- endfor -%}
+          {%- set cy = states(ns.cy) | float(none) if ns.cy else none -%}{%- set cm = states(ns.cm) | float(none) if ns.cm else none -%}
+          {%- set mt = state_attr(ns.m, 'through') if ns.m else none -%}
+          {%- if cm is none -%}Set both prices in Configure{%- elif mt is none or mt | length < 10 -%}Cost this month{%- else -%}Cost this month · through {{ mt[8:10] }}.{{ mt[5:7] }}{%- endif -%}
+        icon_color: green
+        tap_action:
+          action: none
+        grid_options:
+          columns: 6
+        card_mod:
+          style: |-
+            ha-card {
+              border-radius: 22px;
+              border: 1px solid rgba(46, 204, 113, 0.40);
+              background: linear-gradient(140deg, rgba(46, 204, 113, 0.16), rgba(46, 204, 113, 0.04) 65%);
+              box-shadow: 0 0 14px rgba(46, 204, 113, 0.24), inset 0 0 14px rgba(46, 204, 113, 0.07);
+              --mush-card-primary-font-size: 20px;
+              --mush-card-primary-font-weight: 700;
+              --mush-card-secondary-font-size: 13px;
+            }
+      - type: statistics-graph
+        title: Day and night per day, last 14 days (kWh)
+        chart_type: bar
+        period: day
+        days_to_show: 14
+        stat_types:
+          - change
+        entities:
+          - entity: "ignitis_energysmart:consumption_day___OBJECT_ID__"
+            name: Day
+          - entity: "ignitis_energysmart:consumption_night___OBJECT_ID__"
+            name: Night
+        grid_options:
+          columns: 12
+        card_mod:
+          style: |-
+            ha-card {
+              border-radius: 22px;
+              border: 1px solid rgba(0, 188, 212, 0.30);
+              box-shadow: 0 0 16px rgba(0, 188, 212, 0.18);
+            }
+      - type: statistics-graph
+        title: Day and night per hour, last 2 days (kWh)
+        chart_type: bar
+        period: hour
+        days_to_show: 2
+        stat_types:
+          - change
+        entities:
+          - entity: "ignitis_energysmart:consumption_day___OBJECT_ID__"
+            name: Day
+          - entity: "ignitis_energysmart:consumption_night___OBJECT_ID__"
+            name: Night
+        grid_options:
+          columns: 12
+        card_mod:
+          style: |-
+            ha-card {
+              border-radius: 22px;
+              border: 1px solid rgba(0, 188, 212, 0.30);
+              box-shadow: 0 0 16px rgba(0, 188, 212, 0.18);
+            }
+  # <<< OBJECT SECTION <<<

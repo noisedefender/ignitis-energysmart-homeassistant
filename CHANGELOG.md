@@ -1,0 +1,20 @@
+# Changelog
+
+## 0.4.0
+- Prices: new options "Day price" and "Night price" (EUR per kWh, 0 to 10).
+- New sensors "Cost yesterday" and "Cost this month" (shown when both prices are set).
+- Dashboard tab: two new cards with the cost; the tab is now built from a template for any number
+  of objects (`dashboard/make_view.py`).
+
+## 0.3.0
+- Two-zone meters: consumption split into day and night (yesterday and this month),
+  weekends and public holidays count as night, option for extra night dates.
+- Statistics for the Energy dashboard for day and night separately.
+
+## 0.2.0
+- Sensor "Consumption this month".
+- The first run reads the whole current month, later runs re-read the last 3 days.
+
+## 0.1.0
+- First version: consumption yesterday / today / last hour, "Data available until",
+  hourly statistics for the Energy dashboard.
