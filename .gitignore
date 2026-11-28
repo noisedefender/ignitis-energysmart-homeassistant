@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+# reports of tools/ignitis_check.py and your own generated tab: they belong to you, not to the repository
+ignitis_report_*.txt
+my_view*.yaml

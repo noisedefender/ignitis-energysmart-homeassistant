@@ -1,7 +1,8 @@
 {
   "domain": "ignitis_energysmart",
   "name": "Ignitis EnergySmart",
-  "codeowners": [],
+  "categories": ["energy.meters_monitoring"],
+  "codeowners": ["@noisedefender"],
   "config_flow": true,
   "dependencies": [
     "recorder"
@@ -9,7 +10,7 @@
   "documentation": "https://github.com/noisedefender/ignitis-energysmart-homeassistant",
   "integration_type": "service",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/noisedefender/ignitis-energysmart-homeassistant",
+  "issue_tracker": "https://github.com/noisedefender/ignitis-energysmart-homeassistant/issues",
   "requirements": [],
   "version": "0.4.0"
 }

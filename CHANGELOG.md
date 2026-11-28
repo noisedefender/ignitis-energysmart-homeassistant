@@ -5,6 +5,9 @@
 - New sensors "Cost yesterday" and "Cost this month" (shown when both prices are set).
 - Dashboard tab: two new cards with the cost; the tab is now built from a template for any number
   of objects (`dashboard/make_view.py`).
+- Integration icon (the meter mark, the same as in the WAVIoT integration) and Russian text for
+  the config flow and the options; the manifest now lists the codeowner, the issue tracker and
+  the `energy.meters_monitoring` category.
 
 ## 0.3.0
 - Two-zone meters: consumption split into day and night (yesterday and this month),
