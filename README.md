@@ -167,16 +167,11 @@ the cards show "—".
 - **Cost shows `unknown` or "—"**: set **both** prices in Configure.
 - **No data for today**: normal, see the delay above. Look at the *Data available until* sensor.
 - **"Request Rejected" in the log**: the server's security filter refused a request. The integration tries
-  again in an hour. If it never goes away, open an issue.
+  again in an hour. 
 - **HTTP 429 in the log**: the server limited how often you may ask. The integration waits for the next
   poll and does not ask for a new password.
 - **HTTP 403 in the log**: retried with a new token. If Home Assistant then asks you to sign in again,
   the saved password really stopped working.
-- Something else: run `python tools/ignitis_check.py` (read only, it hides your name, address,
-  e-mail and password) and attach the `ignitis_report_*.txt` file to an issue, together with the lines
-  containing `ignitis` from Settings -> System -> Logs.
-  Debug log: add to `configuration.yaml`
-  `logger: logs: custom_components.ignitis_energysmart: debug`.
 
 ## How it works
 
@@ -189,28 +184,6 @@ the cards show "—".
 
 Your password is stored in Home Assistant's config entry storage (as with most integrations)
 and sent only to `energy-smart-api.ignitis.lt`.
-
-## Development
-
-```
-pip install -r requirements_test.txt
-pytest
-```
-
-The tests (59) run the real integration inside a test Home Assistant against a fake Ignitis server,
-render every template of the dashboard tab with Home Assistant's own template engine, and check the
-tab generator. Python 3.14 is needed for Home Assistant 2026.10.
-
-```
-custom_components/ignitis_energysmart/   the integration
-dashboard/                               dashboard tab template and generator
-docs/API.md                              notes about the server API
-tools/ignitis_check.py                   read-only check of your account
-tests/                                   automated tests
-```
-
-Pull requests and issues are welcome. A day/night rule or holiday list that differs from yours
-is a good reason to open an issue.
 
 ## License
 
