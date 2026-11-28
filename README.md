@@ -39,7 +39,7 @@ Energy dashboard, day/night (two-zone meter) split, money, and a ready-made dash
 ### With HACS (recommended)
 
 1. HACS -> three dots (top right) -> **Custom repositories**.
-2. Repository: `https://github.com/YOUR_GITHUB_USER/ignitis-energysmart-ha`, type: **Integration** -> **Add**.
+2. Repository: `https://github.com/noisedefender/ignitis-energysmart-homeassistant`, type: **Integration** -> **Add**.
 3. Find **Ignitis EnergySmart** in HACS -> **Download**.
 4. Restart Home Assistant (Settings -> System -> power button -> Restart Home Assistant).
 
