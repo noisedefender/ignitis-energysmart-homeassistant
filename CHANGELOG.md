@@ -8,6 +8,8 @@
 - Integration icon (the meter mark, the same as in the WAVIoT integration) and Russian text for
   the config flow and the options; the manifest now lists the codeowner, the issue tracker and
   the `energy.meters_monitoring` category.
+- `hacs.json` marks the integration as Lithuania-only (`country: LT`), and the CI validation no
+  longer ignores the brand images.
 
 ## 0.3.0
 - Two-zone meters: consumption split into day and night (yesterday and this month),
