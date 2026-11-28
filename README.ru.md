@@ -165,15 +165,10 @@ Settings -> Dashboards -> Energy -> Electricity grid -> **Add consumption**.
 - **Деньги `unknown` или «—»**: задай **обе** цены в Configure.
 - **Нет данных за сегодня**: это нормально, см. про задержку выше. Посмотри датчик *Data available until*.
 - **«Request Rejected» в логе**: защитный фильтр сервера отклонил запрос. Интеграция попробует снова через час.
-  Если не проходит, создай issue.
 - **HTTP 429 в логе**: сервер ограничил частоту запросов. Интеграция подождёт следующий опрос и
   не будет просить новый пароль.
 - **HTTP 403 в логе**: повторяется с новым токеном. Если Home Assistant после этого просит войти
   заново — сохранённый пароль действительно перестал работать.
-- Всё остальное: запусти `python tools/ignitis_check.py` (только чтение, имя, адрес, e-mail и пароль скрываются)
-  и приложи файл `ignitis_report_*.txt` к issue вместе со строками со словом `ignitis` из Settings -> System -> Logs.
-  Подробный лог: в `configuration.yaml` добавь
-  `logger: logs: custom_components.ignitis_energysmart: debug`.
 
 ## Как это работает
 
@@ -186,20 +181,6 @@ Settings -> Dashboards -> Energy -> Electricity grid -> **Add consumption**.
 
 Пароль хранится в хранилище записей конфигурации Home Assistant (как у большинства интеграций)
 и отправляется только на `energy-smart-api.ignitis.lt`.
-
-## Разработка
-
-```
-pip install -r requirements_test.txt
-pytest
-```
-
-Тесты (59 штук) запускают настоящую интеграцию внутри тестового Home Assistant с игрушечным сервером Ignitis,
-рисуют все шаблоны вкладки штатным движком шаблонов Home Assistant и проверяют генератор вкладки.
-Для Home Assistant 2026.10 нужен Python 3.14.
-
-Pull request и issue приветствуются. Если твои правила дня и ночи или список праздников отличаются,
-это хороший повод для issue.
 
 ## Лицензия
 
