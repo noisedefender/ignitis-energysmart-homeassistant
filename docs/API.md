@@ -63,7 +63,11 @@ Facts checked against a real account:
 
 - A web firewall page containing the text `Request Rejected` can be returned instead of JSON.
   The integration treats it as a temporary problem.
-- 401/403: the token is not accepted (sign in again). 5xx: server problem.
+- 429: rate limit. Temporary — the integration waits for the next poll and does not ask for a password.
+- 401: the token is not accepted, so the integration signs in again.
+- 403: treated as temporary (firewall or a short refusal) and retried with a new token. A 403 that
+  comes right after a new sign-in means the key itself is refused, which opens the reauth step.
+- 5xx: server problem, retried later.
 
 ## Day and night
 

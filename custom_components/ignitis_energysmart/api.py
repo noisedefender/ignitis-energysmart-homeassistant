@@ -17,13 +17,18 @@ REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=30)
 class IgnitisError(Exception):
     """Base error of this integration."""
 
+    def __init__(self, message: str, status: int | None = None) -> None:
+        """Remember the answer code, so a caller can tell the cases apart."""
+        super().__init__(message)
+        self.status = status
+
 
 class IgnitisAuthError(IgnitisError):
     """Wrong password or the saved login stopped working."""
 
 
 class IgnitisConnectionError(IgnitisError):
-    """The server is not reachable or has a temporary problem."""
+    """The server is not reachable, is having a temporary problem, or asked us to wait."""
 
 
 class IgnitisApiError(IgnitisError):
@@ -161,14 +166,18 @@ class IgnitisApi:
         )
 
     async def _async_get(self, path: str, params: dict[str, str] | None = None) -> Any:
-        """GET with the saved token; sign in again once if it was refused."""
+        """GET with the saved token; sign in again once if the key was refused."""
         if self._token is None:
             await self.async_login()
         try:
             return await self._request("GET", path, params=params)
-        except IgnitisAuthError:
+        except IgnitisError as err:
+            # A refused key (401/403) is worth one new sign-in; anything else
+            # (network, 5xx, rate limit, a bad answer) is not.
+            if err.status not in (401, 403):
+                raise
             await self.async_login()
-            return await self._request("GET", path, params=params)
+            return await self._request("GET", path, params=params, just_signed_in=True)
 
     async def _request(
         self,
@@ -178,6 +187,7 @@ class IgnitisApi:
         params: dict[str, str] | None = None,
         form: dict[str, str] | None = None,
         login: bool = False,
+        just_signed_in: bool = False,
     ) -> Any:
         url = f"{API_BASE_URL}/{path}"
         headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
@@ -199,12 +209,21 @@ class IgnitisApi:
 
         if "Request Rejected" in text[:2000]:
             raise IgnitisApiError("The server rejected the request (security filter)")
+        if status == 429:
+            # Rate limit: a temporary problem, not a wrong password.
+            raise IgnitisConnectionError("The server asked us to wait (HTTP 429)", 429)
+        if status == 403:
+            # The firewall or a temporary refusal is normal; a refusal right after a
+            # new sign-in means this key really is not accepted.
+            if just_signed_in:
+                raise IgnitisAuthError("Login refused (HTTP 403)", 403)
+            raise IgnitisConnectionError("The server refused the request (HTTP 403)", 403)
         if status >= 500:
-            raise IgnitisConnectionError(f"Server error {status}")
-        if status in (401, 403) or (login and 400 <= status < 500):
-            raise IgnitisAuthError(f"Login refused (HTTP {status})")
+            raise IgnitisConnectionError(f"Server error {status}", status)
+        if status == 401 or (login and 400 <= status < 500):
+            raise IgnitisAuthError(f"Login refused (HTTP {status})", status)
         if status >= 400:
-            raise IgnitisApiError(f"HTTP {status}")
+            raise IgnitisApiError(f"HTTP {status}", status)
         try:
             return json.loads(text)
         except ValueError as err:

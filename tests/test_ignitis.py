@@ -289,15 +289,18 @@ async def test_config_flow_creates_the_entry(hass, server, freezer, now_utc):
 
 
 @pytest.mark.parametrize(
-    ("login_ok", "login_exc", "error"),
+    ("login_ok", "login_exc", "login_rate_limit", "error"),
     [
-        (False, None, "invalid_auth"),
-        (True, aiohttp.ClientConnectionError("down"), "cannot_connect"),
+        (False, None, False, "invalid_auth"),
+        (True, aiohttp.ClientConnectionError("down"), False, "cannot_connect"),
+        # A rate limit while signing in is a temporary problem, not a wrong password.
+        (True, None, True, "cannot_connect"),
     ],
 )
-async def test_config_flow_errors(hass, server, login_ok, login_exc, error):
+async def test_config_flow_errors(hass, server, login_ok, login_exc, login_rate_limit, error):
     server.login_ok = login_ok
     server.login_exc = login_exc
+    server.login_rate_limit = login_rate_limit
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_EMAIL: "me@example.com", CONF_PASSWORD: "bad"}
@@ -339,3 +342,61 @@ async def test_security_filter_page_means_retry_later(hass, entry, server, freez
     server.reject_all = True
     assert not await hass.config_entries.async_setup(entry.entry_id)
     assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_rate_limit_is_a_temporary_problem(hass, entry, server, freezer, now_utc):
+    """HTTP 429 means 'wait', not 'wrong password': retry later, no reauth form."""
+    freezer.move_to(now_utc)
+    server.rate_limit = True
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert not [
+        flow
+        for flow in hass.config_entries.flow.async_progress()
+        if flow["context"]["source"] == "reauth"
+    ]
+    assert server.logins == 1
+
+
+async def test_temporary_403_renews_the_token_and_loads(hass, entry, server, freezer, now_utc):
+    """A 403 from the firewall is retried with a new token instead of asking for a password."""
+    server.block_once = True
+    await start(hass, entry, freezer, now_utc)
+    assert entry.state is ConfigEntryState.LOADED
+    assert server.logins == 2
+    assert number(hass, MAIN, "consumption_this_month") == pytest.approx(636.0)
+
+
+async def test_a_key_refused_every_time_asks_for_a_new_password(
+    hass, entry, server, freezer, now_utc
+):
+    """403 right after a fresh sign-in means the key itself is refused: reauth, not retry."""
+    freezer.move_to(now_utc)
+    server.block_all = True
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    flows = [
+        flow
+        for flow in hass.config_entries.flow.async_progress()
+        if flow["context"]["source"] == "reauth"
+    ]
+    assert len(flows) == 1
+
+    # While the server still refuses everything, the new password is not accepted yet:
+    # the sign-in itself works, but the refused key is reported as an auth problem.
+    result = await hass.config_entries.flow.async_configure(
+        flows[0]["flow_id"], {CONF_PASSWORD: "new-secret"}
+    )
+    assert result["type"] is data_entry_flow.FlowResultType.FORM
+    assert result["errors"] == {"base": "invalid_auth"}
+
+    server.block_all = False
+    result = await hass.config_entries.flow.async_configure(
+        flows[0]["flow_id"], {CONF_PASSWORD: "new-secret"}
+    )
+    assert result["type"] is data_entry_flow.FlowResultType.ABORT
+    assert result["reason"] == "reauth_successful"
+    assert entry.data[CONF_PASSWORD] == "new-secret"
+    await hass.async_block_till_done()
+    await async_wait_recording_done(hass)
+    assert entry.state is ConfigEntryState.LOADED

@@ -31,6 +31,8 @@ Energy dashboard, day/night (two-zone meter) split, money, and a ready-made dash
 - Home Assistant **2025.11 or newer** (developed and tested on 2026.10).
 - An EnergySmart account that you can sign in to with **e-mail and password**.
   Accounts that only use Smart-ID / Ignitis ID are not supported.
+- Nothing limits this integration to one country in the store: if you have an EnergySmart
+  account, you can add it.
 - Tested with a residential account with two metering objects and a two-zone meter.
   Other setups should work but have not been tried. Please open an issue if something is different.
 
@@ -166,6 +168,10 @@ the cards show "—".
 - **No data for today**: normal, see the delay above. Look at the *Data available until* sensor.
 - **"Request Rejected" in the log**: the server's security filter refused a request. The integration tries
   again in an hour. If it never goes away, open an issue.
+- **HTTP 429 in the log**: the server limited how often you may ask. The integration waits for the next
+  poll and does not ask for a new password.
+- **HTTP 403 in the log**: retried with a new token. If Home Assistant then asks you to sign in again,
+  the saved password really stopped working.
 - Something else: run `python tools/ignitis_check.py` (read only, it hides your name, address,
   e-mail and password) and attach the `ignitis_report_*.txt` file to an issue, together with the lines
   containing `ignitis` from Settings -> System -> Logs.

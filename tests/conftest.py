@@ -40,8 +40,12 @@ class FakeIgnitis:
         self.usage_requests: list[tuple[int, str]] = []
         self.reject_token_once = False
         self.reject_all = False
+        self.rate_limit = False
+        self.block_once = False
+        self.block_all = False
         self.login_ok = True
         self.login_exc = None
+        self.login_rate_limit = False
         aioclient_mock.post(f"{BASE}/users/login", side_effect=self._login)
         aioclient_mock.get(f"{BASE}/users/data", side_effect=self._user)
         aioclient_mock.get(re.compile(rf"{re.escape(BASE)}/v2/objects/usage/"), side_effect=self._usage)
@@ -59,6 +63,8 @@ class FakeIgnitis:
         self.logins += 1
         if self.login_exc is not None:
             raise self.login_exc
+        if self.login_rate_limit:
+            return self._response(429, {"message": "slow down"})
         if not self.login_ok:
             return self._response(401, {"message": "bad"})
         self.token = f"tok-{self.logins}"
@@ -67,6 +73,13 @@ class FakeIgnitis:
     async def _user(self, method, url, data):
         if self.reject_all:
             return self._response(200, text="<html>Request Rejected</html>")
+        if self.rate_limit:
+            return self._response(429, {"message": "slow down"})
+        if self.block_all:
+            return self._response(403, {"message": "refused"})
+        if self.block_once:
+            self.block_once = False
+            return self._response(403, {"message": "refused"})
         if self.reject_token_once:
             self.reject_token_once = False
             return self._response(401, {"message": "expired"})
@@ -79,6 +92,10 @@ class FakeIgnitis:
     async def _usage(self, method, url, data):
         if self.reject_all:
             return self._response(200, text="<html>Request Rejected</html>")
+        if self.rate_limit:
+            return self._response(429, {"message": "slow down"})
+        if self.block_all:
+            return self._response(403, {"message": "refused"})
         uoid = int(str(url.path).split("/")[-2])
         day = date.fromisoformat(url.query["dateFrom"])
         self.usage_requests.append((uoid, day.isoformat()))

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1
+- HTTP 429 (rate limit) is a temporary problem now: the integration waits for the next poll
+  instead of asking for a new password.
+- HTTP 403 is retried with a fresh sign-in; only a 403 right after a new sign-in means the key
+  really is refused, and that opens the reauth step.
+- `hacs.json` no longer restricts the integration to one country (`country` removed), so it is
+  offered to everyone in the HACS store.
+
 ## 0.4.0
 - Prices: new options "Day price" and "Night price" (EUR per kWh, 0 to 10).
 - New sensors "Cost yesterday" and "Cost this month" (shown when both prices are set).

@@ -1,6 +1,5 @@
 {
   "name": "Ignitis EnergySmart",
   "render_readme": true,
-  "homeassistant": "2025.11.0",
-  "country": "LT"
+  "homeassistant": "2025.11.0"
 }
