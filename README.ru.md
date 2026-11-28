@@ -37,7 +37,7 @@
 ### Через HACS (лучше всего)
 
 1. HACS -> три точки справа вверху -> **Custom repositories**.
-2. Repository: `https://github.com/YOUR_GITHUB_USER/ignitis-energysmart-ha`, тип **Integration** -> **Add**.
+2. Repository: `https://github.com/noisedefender/ignitis-energysmart-homeassistant`, тип **Integration** -> **Add**.
 3. Найди **Ignitis EnergySmart** в HACS -> **Download**.
 4. Перезапусти Home Assistant (Settings -> System -> кнопка питания -> Restart Home Assistant).
 
