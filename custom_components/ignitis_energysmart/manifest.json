@@ -12,5 +12,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/noisedefender/ignitis-energysmart-homeassistant/issues",
   "requirements": [],
-  "version": "0.4.1"
+  "version": "0.4.2"
 }

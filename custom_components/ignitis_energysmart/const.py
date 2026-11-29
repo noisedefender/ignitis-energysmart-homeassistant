@@ -12,7 +12,7 @@ LOGGER = logging.getLogger(__package__)
 API_BASE_URL = "https://energy-smart-api.ignitis.lt/api"
 # The server sends local Lithuanian time without any time zone mark.
 API_TIME_ZONE = "Europe/Vilnius"
-USER_AGENT = "HomeAssistant-IgnitisEnergySmart/0.4.1"
+USER_AGENT = "HomeAssistant-IgnitisEnergySmart/0.4.2"
 
 # How often Home Assistant asks the server for new data.
 UPDATE_INTERVAL = timedelta(minutes=60)

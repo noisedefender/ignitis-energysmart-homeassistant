@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+- The `Europe/Vilnius` time zone is no longer read from disk while the integration is being set
+  up: it is resolved with `dt_util.async_get_time_zone` during the first refresh, so the event
+  loop is not stalled (until then the coordinator uses the Home Assistant default zone).
+
 ## 0.4.1
 - HTTP 429 (rate limit) is a temporary problem now: the integration waits for the next poll
   instead of asking for a new password.

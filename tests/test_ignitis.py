@@ -19,7 +19,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from custom_components.ignitis_energysmart.const import DOMAIN
-from custom_components.ignitis_energysmart.coordinator import _price
+from custom_components.ignitis_energysmart.coordinator import IgnitisCoordinator, _price
 
 from .conftest import GARAGE, MAIN
 
@@ -55,6 +55,15 @@ async def stat_sums(hass, statistic_id, start, end):
         statistics_during_period, hass, start, end, {statistic_id}, "hour", None, {"sum", "state"}
     )
     return stats.get(statistic_id, [])
+
+
+async def test_time_zone_is_read_on_the_first_refresh(hass, entry, server, freezer, now_utc):
+    """The zoneinfo file must not be read while the entry is being set up."""
+    coordinator = IgnitisCoordinator(hass, entry)
+    assert coordinator._tz is dt_util.DEFAULT_TIME_ZONE
+
+    await start(hass, entry, freezer, now_utc)
+    assert str(entry.runtime_data._tz) == "Europe/Vilnius"
 
 
 # ---------------------------------------------------------------- readings and the split

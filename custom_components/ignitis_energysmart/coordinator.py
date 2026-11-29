@@ -105,7 +105,9 @@ class IgnitisCoordinator(DataUpdateCoordinator[dict[int, ObjectSnapshot]]):
             entry.data[CONF_EMAIL],
             entry.data[CONF_PASSWORD],
         )
-        self._tz = dt_util.get_time_zone(API_TIME_ZONE) or dt_util.DEFAULT_TIME_ZONE
+        # The server time zone is read from disk, so it is resolved on the first
+        # refresh (_async_setup) instead of here, where it would block the event loop.
+        self._tz = dt_util.DEFAULT_TIME_ZONE
         # Day and night kWh of every day of the current month, kept in memory.
         self._day_totals: dict[int, dict[date, tuple[float, float]]] = {}
         self._month_loaded: set[int] = set()
@@ -121,6 +123,11 @@ class IgnitisCoordinator(DataUpdateCoordinator[dict[int, ObjectSnapshot]]):
         except ValueError:
             LOGGER.warning("Ignoring invalid extra night dates in the options")
             self._extra_night = frozenset()
+
+    async def _async_setup(self) -> None:
+        """Resolve the server time zone once, away from the event loop."""
+        tz = await dt_util.async_get_time_zone(API_TIME_ZONE)
+        self._tz = tz or dt_util.DEFAULT_TIME_ZONE
 
     def _cost(self, day_kwh: float | None, night_kwh: float | None) -> float | None:
         """Money for the given day and night kWh; None unless both prices are set."""
